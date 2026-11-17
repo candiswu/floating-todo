@@ -1,0 +1,79 @@
+// Automated checks for FloatingTodoCore. Run with: swift run LogicChecks
+// Uses a temporary folder, never your real tasks.
+import Foundation
+import FloatingTodoCore
+
+var failures = 0
+func check(_ ok: Bool, _ name: String) {
+    print(ok ? "  ✓ \(name)" : "  ✗ \(name)")
+    if !ok { failures += 1 }
+}
+
+@MainActor func run() {
+    let dir = FileManager.default.temporaryDirectory.appendingPathComponent("ft-checks-\(UUID())")
+    let file = dir.appendingPathComponent("tasks.json")
+    var clock = Date(timeIntervalSince1970: 1_800_000_000) // fixed "now" we can move forward
+    let cal = Calendar.current
+
+    print("Store")
+    let store = TaskStore(fileURL: file, now: { clock })
+    check(store.tasks.isEmpty, "starts empty when no file exists")
+    let a = store.add(title: "  weekly report ", category: .swe)!
+    check(a.title == "weekly report" && a.status == .todo, "new task trims title and defaults to To-do (today)")
+    check(store.add(title: "   ", category: .school) == nil, "blank titles are ignored")
+    let b = store.add(title: "apply to internship", category: .recruiting)!
+    let c = store.add(title: "read paper", category: .research, status: .later)!
+    check(TaskQueries.badgeCount(store.tasks) == 2, "bubble count = To-do + Pending, excludes Later")
+
+    store.setStatus(b.id, .pending)
+    check(TaskQueries.badgeCount(store.tasks) == 2, "Pending still counts")
+    store.setStatus(a.id, .completed)
+    check(TaskQueries.badgeCount(store.tasks) == 1, "Completed no longer counts")
+    check(store.tasks.first { $0.id == a.id }?.completedAt == clock, "completion time recorded")
+    check(TaskQueries.tasks(store.tasks, in: .completed, day: clock).map(\.id) == [a.id], "Completed tab shows today's completions")
+
+    print("Day change")
+    clock = cal.date(byAdding: .day, value: 1, to: clock)!
+    check(TaskQueries.tasks(store.tasks, in: .completed, day: clock).isEmpty, "next day: Completed tab is empty")
+    let yesterday = cal.date(byAdding: .day, value: -1, to: clock)!
+    check(TaskQueries.tasks(store.tasks, in: .completed, day: yesterday).count == 1, "history: yesterday's completion still there")
+    check(TaskQueries.tasks(store.tasks, in: .pending, day: clock).map(\.id) == [b.id], "unfinished task carries over")
+    check(store.tasks.count == 3, "carry-over creates no duplicates")
+
+    print("Edits")
+    store.setStatus(a.id, .todo)
+    check(store.tasks.first { $0.id == a.id }?.completedAt == nil, "unchecking clears completion time")
+    store.setStatus(c.id, .todo)
+    check(TaskQueries.badgeCount(store.tasks) == 3, "Later → To-do joins today's count")
+    store.rename(a.id, to: "monthly report")
+    store.setCategory(a.id, .personal)
+    let edited = store.tasks.first { $0.id == a.id }!
+    check(edited.title == "monthly report" && edited.category == .personal, "rename and category change")
+    check(edited.updatedAt == clock, "edits bump updatedAt (needed for future sync)")
+    store.rename(a.id, to: "  ")
+    check(store.tasks.first { $0.id == a.id }?.title == "monthly report", "renaming to blank is ignored")
+    store.setStatus(b.id, .cancelled)
+    check(TaskQueries.tasks(store.tasks, in: .cancelled, day: clock).map(\.id) == [b.id], "Cancelled tab")
+
+    print("Grouping")
+    let groups = TaskQueries.grouped(store.tasks)
+    check(groups.map(\.category) == [.recruiting, .research, .personal], "groups follow fixed category order, skip empty")
+
+    print("Saving")
+    let reloaded = TaskStore(fileURL: file, now: { clock })
+    check(reloaded.tasks == store.tasks, "everything survives a restart")
+    store.delete(c.id)
+    check(TaskStore(fileURL: file).tasks.count == 2, "delete is saved")
+
+    try? "not json".write(to: file, atomically: true, encoding: .utf8)
+    let broken = TaskStore(fileURL: file, now: { clock })
+    let kept = (try? FileManager.default.contentsOfDirectory(atPath: dir.path)) ?? []
+    check(broken.tasks.isEmpty && broken.loadWarning != nil, "unreadable file → warning, starts empty")
+    check(kept.contains { $0.hasPrefix("tasks.unreadable-") }, "unreadable file is kept aside, not destroyed")
+
+    try? FileManager.default.removeItem(at: dir)
+}
+
+MainActor.assumeIsolated { run() }
+print(failures == 0 ? "\nAll checks passed." : "\n\(failures) check(s) FAILED.")
+exit(failures == 0 ? 0 : 1)

@@ -20,7 +20,7 @@ Status legend: ✅ confirmed by you · 🔧 default (easy to change) · ❓ open
 - ✅ Pin button (top-right of the panel) keeps it open. A pinned panel fades to almost transparent when the pointer leaves and returns to normal on hover.
 - ✅ The collapsed bubble is dimmed when not hovered.
 - 🔧 Hover must rest on the bubble for 0.25 s before it opens (so passing over it doesn't). Clicking the bubble opens it immediately.
-- 🔧 After the pointer leaves, there is a 0.4 s grace period before it collapses/fades. The panel grows from the bubble's corner, so moving from bubble into panel never leaves the widget.
+- ✅ After the pointer leaves, it collapses (or fades, if pinned) after 0.25 s, the same delay as opening. Unpinning closes it just as fast once the pointer leaves. The panel grows from the bubble's corner, so moving from bubble into panel never leaves the widget.
 - 🔧 **Faded panel is click-through**: while faded, clicks go to the window underneath. Moving the pointer over it un-fades it and it becomes clickable again.
 - 🔧 While you're typing in the panel it stays open even if the pointer leaves. It closes on Esc or when you click into another app, and keyboard focus goes back to the app you were using.
 - ✅ The panel always uses the light frosted look, even when macOS is in Dark Mode.

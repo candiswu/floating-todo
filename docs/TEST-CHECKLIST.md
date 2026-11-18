@@ -49,4 +49,4 @@
 - ⬜ From another app press ⌃⌥N: panel opens with the cursor in Add new todo; type + Return adds it; Esc closes and you can keep typing in your app
 - ⬜ While typing in the add field, moving the pointer away does not close the panel
 
-Note anything that feels off. Timings (open delay 0.25 s, close delay 0.4 s, fade levels) are one-line changes at the top of `FloatingWidgetController.swift`.
+Note anything that feels off. Timings (open delay 0.25 s, close delay 0.25 s, fade levels) are one-line changes at the top of `FloatingWidgetController.swift`.

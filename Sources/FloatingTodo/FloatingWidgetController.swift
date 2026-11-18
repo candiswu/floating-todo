@@ -11,7 +11,7 @@ final class FloatingWidgetController {
 
     // Timings and fade levels (see docs/SPEC.md).
     private let openDelay: TimeInterval = 0.25
-    private let leaveGrace: TimeInterval = 0.4
+    private let leaveGrace: TimeInterval = 0.25 // same as openDelay, so closing feels as quick as opening
     private let dimBubbleAlpha: CGFloat = 0.45
     private let fadedPanelAlpha: CGFloat = 0.12
 

@@ -198,7 +198,7 @@ struct TabBar: View {
                 Button { selection = tab } label: {
                     Text(tab.label)
                         .font(Theme.font(10.5, selected ? .semibold : .regular))
-                        .foregroundStyle(selected ? Theme.ink : Theme.faint)
+                        .foregroundStyle(selected ? Theme.ink : Theme.tabIdle)
                         .lineLimit(1)
                         .fixedSize()
                         .padding(.vertical, 6)

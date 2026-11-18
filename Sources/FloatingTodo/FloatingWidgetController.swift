@@ -2,8 +2,12 @@ import AppKit
 import SwiftUI
 import FloatingTodoCore
 
-/// The floating window. One window does both jobs: it is bubble-sized when collapsed
-/// and panel-sized when expanded. All hover behavior lives in `tick()`.
+/// Two floating windows — a small bubble and the task panel — and the hover rules
+/// that switch between them. All hover behavior lives in `tick()`.
+///
+/// Neither window ever changes size: opening/closing just shows one and hides the other.
+/// (An earlier version resized a single window, and macOS sometimes drew the bubble
+/// panel-sized for a moment while switching desktops.)
 @MainActor
 final class FloatingWidgetController {
     static let bubbleSize = NSSize(width: 46, height: 46)
@@ -15,12 +19,13 @@ final class FloatingWidgetController {
     private let dimBubbleAlpha: CGFloat = 0.45
     private let fadedPanelAlpha: CGFloat = 0.12
 
-    private let panel = FloatingPanel()
+    private let bubble = FloatingPanel(size: bubbleSize)
+    private let panel = FloatingPanel(size: panelSize)
     private let store: TaskStore
     private let state: WidgetState
 
     private var bubbleOrigin: NSPoint       // remembered bubble position (screen coordinates)
-    private var bubbleOffsetInPanel = NSPoint.zero // where the bubble sits inside the open panel
+    private var bubbleOffsetFromPanel = NSPoint.zero // bubble position relative to the open panel
     private var hoverStart: Date?
     private var leaveStart: Date?
     private var waitForPointerToLeave = false // after a drag or collapse, don't reopen until the pointer leaves
@@ -34,36 +39,33 @@ final class FloatingWidgetController {
         self.state = state
         let saved = UserDefaults.standard.string(forKey: "bubbleOrigin").map(NSPointFromString)
         bubbleOrigin = saved ?? .zero
+        if saved == nil || !Self.isVisible(bubbleRect) { bubbleOrigin = Self.defaultOrigin() }
 
-        let host = FirstClickHostingView(rootView: RootView(store: store, state: state))
-        host.sizingOptions = [] // the controller decides the window size, not SwiftUI
-        host.appearance = NSAppearance(named: .aqua) // light look regardless of Dark Mode
-        panel.contentView = host
+        bubble.contentView = Self.host(BubbleView(store: store, state: state))
+        panel.contentView = Self.host(TaskPanelView(store: store, state: state))
+
         state.expandNow = { [weak self] in self?.expand() }
         state.dismiss = { [weak self] in self?.dismiss() }
         hotKey = QuickCaptureHotKey { [weak self] in self?.quickCapture() }
-
-        if saved == nil || !Self.isVisible(bubbleRect) { bubbleOrigin = Self.defaultOrigin() }
         observeSystemEvents()
     }
 
+    private static func host<V: View>(_ view: V) -> NSView {
+        let host = FirstClickHostingView(rootView: view.environment(\.colorScheme, .light))
+        host.sizingOptions = [] // the window has a fixed size; SwiftUI must not change it
+        host.appearance = NSAppearance(named: .aqua) // light look regardless of Dark Mode
+        return host
+    }
+
     func show() {
-        panel.setFrame(bubbleRect, display: true)
-        panel.alphaValue = dimBubbleAlpha
-        panel.orderFrontRegardless() // shows without activating the app or taking focus
+        bubble.setFrameOrigin(bubbleOrigin)
+        bubble.alphaValue = dimBubbleAlpha
+        bubble.orderFrontRegardless() // shows without activating the app or taking focus
         let t = Timer(timeInterval: 1.0 / 20, repeats: true) { [weak self] _ in
             MainActor.assumeIsolated { self?.tick() }
         }
         RunLoop.main.add(t, forMode: .common) // .common keeps it running during drags and menus
         timer = t
-    }
-
-    /// Developer tool (see AppDelegate): draws the window's contents to a PNG.
-    func saveSnapshot(to url: URL) {
-        guard let view = panel.contentView,
-              let rep = view.bitmapImageRepForCachingDisplay(in: view.bounds) else { return }
-        view.cacheDisplay(in: view.bounds, to: rep)
-        try? rep.representation(using: .png, properties: [:])?.write(to: url)
     }
 
     // MARK: - Hover loop (runs 20× a second)
@@ -74,7 +76,7 @@ final class FloatingWidgetController {
         guard !menuOpen else { return }
         // When open, the bubble's spot and any gap up to the panel count as "inside",
         // so moving from the corner bubble up into the panel never closes it.
-        let area = state.isExpanded ? panel.frame.union(bubbleRect) : panel.frame
+        let area = state.isExpanded ? panel.frame.union(bubbleRect) : bubbleRect
         let inside = area.contains(NSEvent.mouseLocation)
         let buttonDown = NSEvent.pressedMouseButtons != 0
         let now = Date()
@@ -92,7 +94,7 @@ final class FloatingWidgetController {
                 }
             }
         } else {
-            animateAlpha(inside ? 1 : dimBubbleAlpha)
+            animateAlpha(bubble, inside ? 1 : dimBubbleAlpha)
             if !inside { waitForPointerToLeave = false }
             if buttonDown { waitForPointerToLeave = true } // dragging or clicking: no hover-open
             if inside && !waitForPointerToLeave {
@@ -107,7 +109,7 @@ final class FloatingWidgetController {
     // MARK: - Quick capture (⌃⌥N from anywhere)
 
     /// Opens the panel with the cursor in "Add new todo", ready to type.
-    private func quickCapture() {
+    func quickCapture() {
         state.selectedTab = .todo
         expand()
         setFaded(false)
@@ -122,18 +124,19 @@ final class FloatingWidgetController {
 
     // MARK: - Expand / collapse / fade
 
-    private func expand() {
+    func expand() {
         guard !state.isExpanded else { return }
         let frame = panelFrame()
-        bubbleOffsetInPanel = NSPoint(x: bubbleOrigin.x - frame.minX, y: bubbleOrigin.y - frame.minY)
+        bubbleOffsetFromPanel = NSPoint(x: bubbleOrigin.x - frame.minX, y: bubbleOrigin.y - frame.minY)
         state.isExpanded = true
         hoverStart = nil
         leaveStart = nil
         isFaded = false
         panel.ignoresMouseEvents = false
         panel.alphaValue = 1
-        panel.setFrame(frame, display: true)
-        panel.invalidateShadow()
+        panel.setFrameOrigin(frame.origin)
+        panel.orderFrontRegardless()
+        bubble.orderOut(nil)
     }
 
     private func collapse() {
@@ -141,10 +144,11 @@ final class FloatingWidgetController {
         giveFocusBack()
         state.isExpanded = false
         isFaded = false
-        panel.ignoresMouseEvents = false
         if !Self.isVisible(bubbleRect) { bubbleOrigin = Self.defaultOrigin() }
-        panel.setFrame(bubbleRect, display: true)
-        panel.invalidateShadow()
+        bubble.setFrameOrigin(bubbleOrigin)
+        bubble.alphaValue = 1 // pointer was just on the widget; tick() dims it once it leaves
+        bubble.orderFrontRegardless()
+        panel.orderOut(nil)
         waitForPointerToLeave = true
     }
 
@@ -154,14 +158,14 @@ final class FloatingWidgetController {
         isFaded = faded
         if faded { giveFocusBack() }
         panel.ignoresMouseEvents = faded
-        animateAlpha(faded ? fadedPanelAlpha : 1)
+        animateAlpha(panel, faded ? fadedPanelAlpha : 1)
     }
 
-    private func animateAlpha(_ value: CGFloat) {
-        guard abs(panel.alphaValue - value) > 0.01 else { return }
+    private func animateAlpha(_ window: NSWindow, _ value: CGFloat) {
+        guard abs(window.alphaValue - value) > 0.01 else { return }
         NSAnimationContext.runAnimationGroup { ctx in
             ctx.duration = 0.2
-            panel.animator().alphaValue = value
+            window.animator().alphaValue = value
         }
     }
 
@@ -211,9 +215,12 @@ final class FloatingWidgetController {
 
     private func observeSystemEvents() {
         let nc = NotificationCenter.default
-        // Remember the position whenever the window moves (dragging the bubble or the header).
+        // Remember the position whenever you drag the bubble or the panel's header.
+        nc.addObserver(forName: NSWindow.didMoveNotification, object: bubble, queue: .main) { [weak self] _ in
+            MainActor.assumeIsolated { self?.bubbleMoved() }
+        }
         nc.addObserver(forName: NSWindow.didMoveNotification, object: panel, queue: .main) { [weak self] _ in
-            MainActor.assumeIsolated { self?.windowMoved() }
+            MainActor.assumeIsolated { self?.panelMoved() }
         }
         // A display was connected, disconnected or rearranged.
         nc.addObserver(forName: NSApplication.didChangeScreenParametersNotification, object: nil, queue: .main) { [weak self] _ in
@@ -235,26 +242,42 @@ final class FloatingWidgetController {
         }
     }
 
-    private func windowMoved() {
-        let origin = panel.frame.origin
-        bubbleOrigin = state.isExpanded
-            ? NSPoint(x: origin.x + bubbleOffsetInPanel.x, y: origin.y + bubbleOffsetInPanel.y)
-            : origin
+    private func bubbleMoved() {
+        guard !state.isExpanded else { return }
+        bubbleOrigin = bubble.frame.origin
+        saveBubbleOrigin()
+    }
+
+    /// Dragging the open panel by its header carries the bubble's spot along with it.
+    private func panelMoved() {
+        guard state.isExpanded else { return }
+        let o = panel.frame.origin
+        bubbleOrigin = NSPoint(x: o.x + bubbleOffsetFromPanel.x, y: o.y + bubbleOffsetFromPanel.y)
+        saveBubbleOrigin()
+    }
+
+    private func saveBubbleOrigin() {
         UserDefaults.standard.set(NSStringFromPoint(bubbleOrigin), forKey: "bubbleOrigin")
     }
 
     private func screensChanged() {
         if !Self.isVisible(bubbleRect) { bubbleOrigin = Self.defaultOrigin() }
-        panel.setFrame(state.isExpanded ? panelFrame() : bubbleRect, display: true)
+        bubble.setFrameOrigin(bubbleOrigin)
+        if state.isExpanded { panel.setFrameOrigin(panelFrame().origin) }
     }
+
+    // MARK: - Developer tools (see DevTools.swift)
+
+    var panelWindow: NSPanel { panel }
+    var bubbleWindow: NSPanel { bubble }
 }
 
-/// A borderless floating panel that never activates the app.
+/// A borderless, fixed-size floating panel that never activates the app.
 /// It becomes the keyboard target only when you click something that needs typing.
 final class FloatingPanel: NSPanel {
-    init() {
-        super.init(contentRect: .zero, styleMask: [.borderless, .nonactivatingPanel],
-                   backing: .buffered, defer: false)
+    init(size: NSSize) {
+        super.init(contentRect: NSRect(origin: .zero, size: size),
+                   styleMask: [.borderless, .nonactivatingPanel], backing: .buffered, defer: false)
         isFloatingPanel = true
         level = .floating                                   // above normal windows
         collectionBehavior = [.canJoinAllSpaces, .ignoresCycle] // every desktop; no .fullScreenAuxiliary, so not over full-screen apps
@@ -268,6 +291,33 @@ final class FloatingPanel: NSPanel {
     }
     override var canBecomeKey: Bool { true }
     override var canBecomeMain: Bool { false }
+
+    /// Turn on undo for whatever text you start editing (off by default here).
+    override func makeFirstResponder(_ responder: NSResponder?) -> Bool {
+        (responder as? NSTextView)?.allowsUndo = true
+        return super.makeFirstResponder(responder)
+    }
+
+    /// ⌘X ⌘C ⌘V ⌘A ⌘Z ⇧⌘Z in text fields. Normal apps get these from their Edit menu;
+    /// this app has no menu bar, so the panel routes them to the text being edited.
+    override func performKeyEquivalent(with event: NSEvent) -> Bool {
+        let flags = event.modifierFlags.intersection(.deviceIndependentFlagsMask)
+        if flags.contains(.command), let key = event.charactersIgnoringModifiers?.lowercased() {
+            if key == "z", let undo = (firstResponder as? NSTextView)?.undoManager {
+                flags.contains(.shift) ? undo.redo() : undo.undo()
+                return true
+            }
+            let action: Selector? = switch key {
+            case "x": #selector(NSText.cut(_:))
+            case "c": #selector(NSText.copy(_:))
+            case "v": #selector(NSText.paste(_:))
+            case "a": #selector(NSText.selectAll(_:))
+            default: nil
+            }
+            if let action, NSApp.sendAction(action, to: nil, from: self) { return true }
+        }
+        return super.performKeyEquivalent(with: event)
+    }
 }
 
 /// Lets the first click act immediately even though the app is never "active".

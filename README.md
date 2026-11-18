@@ -13,8 +13,9 @@ A small floating to-do bubble for macOS. Hover it to see today's tasks without l
 | Add a task | Type in **Add new todo** and press Return. The word on the left is the category; click it to change |
 | Jot something down from any app | Press **⌃⌥N** (Control-Option-N), type, Return. Esc closes and puts you back where you were |
 | Put a category first today | Drag its header (e.g. **recruiting**) onto another header, or right-click it → Move to top |
+| Reorder tasks in a category | Drag a task onto another task in the same category |
 | Finish a task | Click its checkbox |
-| Rename | Double-click the title (Return saves, Esc cancels) |
+| Rename | Double-click the title (Return saves, Esc cancels). ⌘C ⌘V ⌘X ⌘A ⌘Z work while typing |
 | Move to Pending / Later / Cancelled, change category, delete | Right-click the task |
 | See earlier days' completed tasks | Completed tab → ‹ › |
 | Quit | Right-click the bubble or the date header |

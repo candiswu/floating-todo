@@ -22,7 +22,8 @@ public enum TaskQueries {
         case .todo, .pending, .later:
             // Not tied to a date: an unfinished task simply stays here until changed,
             // which is how "carry over to the next day" works without duplicates.
-            return tasks.filter { $0.status == tab }.sorted { $0.createdAt < $1.createdAt }
+            // Your drag-and-drop order (new tasks go to the bottom).
+            return tasks.filter { $0.status == tab }.sorted { $0.sortKey < $1.sortKey }
         }
     }
 

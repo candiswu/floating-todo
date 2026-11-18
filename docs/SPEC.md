@@ -44,6 +44,8 @@ Status legend: ✅ confirmed by you · 🔧 default (easy to change) · ❓ open
 - 🔧 Cancelled shows every cancelled task, newest first. Right-click → Move to To-do to restore, or Delete to remove permanently.
 - 🔧 The day changes at local midnight.
 - 🔧 The add bar remembers the last category you picked.
+- ✅ **Task order**: drag a task onto another task in the same category to take its place. The order is remembered. New tasks, and tasks moved into a tab, go to the bottom. Not available while renaming (so you can drag-select text).
+- ✅ Copy, cut, paste, select all and undo (⌘C ⌘X ⌘V ⌘A ⌘Z) work when adding or renaming tasks.
 - ✅ **Category priority**: drag a category header onto another to reorder sections (or right-click → Move to top). The order is remembered until you change it, and applies to every tab.
 - ✅ **Quick capture**: 🔧 ⌃⌥N from any app opens the panel with the cursor in Add new todo. Return adds (and stays ready for another), Esc closes.
 - 🔧 No color-coding of categories; grouping under headers keeps it simple and matches the reference look.

@@ -44,6 +44,7 @@ public final class TaskStore: ObservableObject {
 
     public func setStatus(_ id: UUID, _ status: TaskStatus) {
         update(id) { task, time in
+            if task.status != status { task.sortIndex = time.timeIntervalSince1970 } // joins the bottom of its new tab
             task.status = status
             task.completedAt = status == .completed ? time : nil
             task.cancelledAt = status == .cancelled ? time : nil
@@ -58,6 +59,28 @@ public final class TaskStore: ObservableObject {
 
     public func setCategory(_ id: UUID, _ category: TaskCategory) {
         update(id) { task, _ in task.category = category }
+    }
+
+    /// Drag-and-drop within a category: `id` takes the place of `targetID`
+    /// (same rule as reordering categories). Only works inside one tab + category.
+    public func moveTask(_ id: UUID, onto targetID: UUID) {
+        guard id != targetID,
+              let moving = tasks.first(where: { $0.id == id }),
+              let target = tasks.first(where: { $0.id == targetID }),
+              moving.status == target.status, moving.category == target.category else { return }
+        var group = tasks.filter { $0.status == moving.status && $0.category == moving.category }
+            .sorted { $0.sortKey < $1.sortKey }
+        let keys = group.map(\.sortKey) // reuse the group's existing positions, in the new order
+        guard let to = group.firstIndex(where: { $0.id == targetID }) else { return }
+        group.removeAll { $0.id == id }
+        group.insert(moving, at: to)
+        let time = now()
+        for (task, key) in zip(group, keys) {
+            guard let i = tasks.firstIndex(where: { $0.id == task.id }), tasks[i].sortIndex != key else { continue }
+            tasks[i].sortIndex = key
+            tasks[i].updatedAt = time
+        }
+        save()
     }
 
     public func delete(_ id: UUID) {

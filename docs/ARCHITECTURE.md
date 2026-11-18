@@ -8,7 +8,7 @@ A guide for coming back to this code later. Read top to bottom; it's short.
 FloatingTodoCore (no UI)            FloatingTodo (the app)
 ┌──────────────────────┐            ┌──────────────────────────────────┐
 │ TaskModel  – the data│            │ FloatingWidgetController         │
-│ TaskStore  – changes │◄───────────│  one floating window + hover loop│
+│ TaskStore  – changes │◄───────────│  two floating windows + hover    │
 │             + saving │            │ WidgetState – what's on screen   │
 │ TaskQueries – what   │            │ Views/ – SwiftUI drawing          │
 │   each tab shows     │            └──────────────────────────────────┘
@@ -28,30 +28,31 @@ Swift, using **AppKit** for the window and **SwiftUI** for what's drawn inside i
 ### `Sources/FloatingTodoCore/`
 | File | What it holds |
 |---|---|
-| `TaskModel.swift` | `TaskItem` (one task), `TaskStatus` (the 5 tabs), `TaskCategory` (the 5 categories). |
-| `TaskStore.swift` | The list of tasks. Every change (`add`, `setStatus`, `rename`, `setCategory`, `delete`) saves to disk immediately. Also handles a broken data file safely. |
+| `TaskModel.swift` | `TaskItem` (one task, including its drag position `sortIndex`), `TaskStatus` (the 5 tabs), `TaskCategory` (the 5 categories). |
+| `TaskStore.swift` | The list of tasks. Every change (`add`, `setStatus`, `rename`, `setCategory`, `moveTask`, `delete`) saves to disk immediately. Also handles a broken data file safely. |
 | `TaskQueries.swift` | Pure functions: which tasks each tab shows, the bubble count, grouping by category in your priority order, and the drag-to-reorder rule. |
 
 ### `Sources/FloatingTodo/`
 | File | What it holds |
 |---|---|
 | `main.swift` | Starts the app with no Dock icon. |
-| `AppDelegate.swift` | Creates the store, the state, and the controller. Also a developer snapshot switch. |
+| `AppDelegate.swift` | Creates the store, the state, and the controller. |
+| `DevTools.swift` | Developer-only: a layout snapshot and an in-app self-test (windows, quick capture, copy/paste). Off unless an environment variable is set; see the file. |
 | `WidgetState.swift` | Expanded? Pinned? Which tab? The half-typed new task. Today's date. Category priority order. |
 | `QuickCaptureHotKey.swift` | The ⌃⌥N shortcut that works from any app. |
-| `FloatingWidgetController.swift` | **The heart of the floating behavior.** The window, hover/collapse/fade, dragging, screen edges, multiple displays. |
-| `Views/RootView.swift` | Shows the bubble or the panel. Also contains `BubbleView`. |
+| `FloatingWidgetController.swift` | **The heart of the floating behavior.** The bubble and panel windows, hover/collapse/fade, dragging, screen edges, multiple displays, and ⌘C/⌘V/⌘X/⌘A/⌘Z handling. |
+| `Views/BubbleView.swift` | The collapsed bubble with today's count. |
 | `Views/TaskPanelView.swift` | Header, tabs (`TabBar`), task list, day stepper, add bar. |
-| `Views/TaskRow.swift` | One task: checkbox, title, double-click edit, right-click menu. |
+| `Views/TaskRow.swift` | One task: checkbox, title, double-click edit, drag to reorder, right-click menu. |
 | `Views/Components.swift` | Fonts/colors (`Theme`), the frosted glass background, and the drag area. |
 
 ### Other
-- `Sources/LogicChecks/main.swift` — 23 automated checks of the Core rules.
+- `Sources/LogicChecks/main.swift` — 35 automated checks of the Core rules.
 - `scripts/build-app.sh` — wraps the program into `FloatingTodo.app` and optionally installs it.
 
 ## Key design decisions (and why)
 
-1. **One window that changes size.** The bubble and panel are the same window. When it opens, the panel grows from the bubble's corner. The panel must stay above the Dock's strip, so with the bubble in the bottom-right corner there's a small gap; the hover check counts the bubble's spot and that gap as part of the widget.
+1. **Two fixed-size windows.** The bubble and the panel are separate windows that never resize; opening shows the panel and hides the bubble. (The first version resized one window, and macOS sometimes drew the bubble panel-sized for a moment while switching desktops.) The panel opens from the bubble's corner. The panel must stay above the Dock's strip, so with the bubble in the bottom-right corner there's a small gap; the hover check counts the bubble's spot and that gap as part of the widget.
 
 2. **Hover is checked by polling.** `tick()` runs 20 times a second and asks "is the pointer inside the window?" The usual approach (tracking areas) stops working when the faded panel ignores clicks. Polling also keeps all the timing rules in one function. It costs almost nothing.
 
@@ -69,7 +70,11 @@ Swift, using **AppKit** for the window and **SwiftUI** for what's drawn inside i
 
 9. **Global shortcut without permissions.** Carbon's `RegisterEventHotKey` is old but still the standard way; unlike listening to all key presses, it needs no Accessibility permission.
 
-10. **Safe saving.** Writes are atomic: a crash can't leave a half-written file. An unreadable file is renamed aside, never overwritten.
+10. **Copy/paste without a menu bar.** Normal apps get ⌘C/⌘V from their Edit menu. This app has none, so `FloatingPanel.performKeyEquivalent` sends those keys to the text being edited, and turns on undo for it.
+
+11. **Task order = a number per task.** `sortIndex` stores each task's position. Dragging reuses the group's existing numbers in the new order, so new tasks (numbered by creation time) still land at the bottom. Older saved files without it still load.
+
+12. **Safe saving.** Writes are atomic: a crash can't leave a half-written file. An unreadable file is renamed aside, never overwritten.
 
 ## Where things are saved
 - Tasks: `~/Library/Application Support/FloatingTodo/tasks.json`

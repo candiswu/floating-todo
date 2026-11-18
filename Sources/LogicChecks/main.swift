@@ -69,6 +69,39 @@ func check(_ ok: Bool, _ name: String) {
     check(TaskQueries.grouped(store.tasks, order: [.personal]).map(\.category) == [.personal, .recruiting, .research],
           "custom order used; missing categories filled in after")
 
+    print("Task order within a category")
+    let t1 = store.add(title: "first", category: .school)!
+    clock += 1
+    let t2 = store.add(title: "second", category: .school)!
+    clock += 1
+    let t3 = store.add(title: "third", category: .school)!
+    let other = store.add(title: "other", category: .swe)!
+    func schoolOrder() -> [String] {
+        TaskQueries.tasks(store.tasks, in: .todo, day: clock).filter { $0.category == .school }.map(\.title)
+    }
+    check(schoolOrder() == ["first", "second", "third"], "new tasks go to the bottom")
+    store.moveTask(t3.id, onto: t1.id)
+    check(schoolOrder() == ["third", "first", "second"], "drag up onto first → becomes first")
+    store.moveTask(t3.id, onto: t2.id)
+    check(schoolOrder() == ["first", "second", "third"], "drag down onto last → becomes last")
+    store.moveTask(t1.id, onto: other.id)
+    check(schoolOrder() == ["first", "second", "third"], "dropping onto another category does nothing")
+    clock += 1
+    let t4 = store.add(title: "fourth", category: .school)!
+    check(schoolOrder().last == "fourth", "after reordering, new tasks still go to the bottom")
+    clock += 1
+    store.setStatus(t2.id, .pending)
+    clock += 1
+    store.setStatus(t2.id, .todo)
+    check(schoolOrder().last == "second", "a task moved back to To-do goes to the bottom")
+    check(TaskStore(fileURL: file, now: { clock }).tasks.first { $0.id == t4.id }?.sortIndex != nil, "order is saved")
+
+    let legacy = #"{"version":1,"tasks":[{"id":"6F1C2C1E-1111-4C59-9F57-000000000009","title":"old","category":"swe","status":"todo","createdAt":"2026-11-17T10:00:00Z","updatedAt":"2026-11-17T10:00:00Z"}]}"#
+    let legacyFile = dir.appendingPathComponent("legacy.json")
+    try? legacy.write(to: legacyFile, atomically: true, encoding: .utf8)
+    check(TaskStore(fileURL: legacyFile).tasks.count == 1, "files saved before this feature still load")
+    for t in [t1, t2, t3, t4, other] { store.delete(t.id) }
+
     print("Saving")
     let reloaded = TaskStore(fileURL: file, now: { clock })
     check(reloaded.tasks == store.tasks, "everything survives a restart")

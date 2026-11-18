@@ -38,9 +38,15 @@ public struct TaskItem: Codable, Identifiable, Equatable, Sendable {
     public var completedAt: Date?    // set while status == .completed
     public var cancelledAt: Date?    // set while status == .cancelled
     public var notionPageID: String? // sync: unused in v1
+    /// Position within its tab + category (smaller = higher). Missing in older saved files.
+    public var sortIndex: Double?
+
+    /// Order used for display: your drag position, else when it was created.
+    public var sortKey: Double { sortIndex ?? createdAt.timeIntervalSince1970 }
 
     public init(id: UUID = UUID(), title: String, category: TaskCategory,
                 status: TaskStatus = .todo, now: Date = Date()) {
+        self.sortIndex = now.timeIntervalSince1970 // newest at the bottom
         self.id = id
         self.title = title
         self.category = category

@@ -13,7 +13,26 @@ struct TaskRow: View {
     private var done: Bool { task.status == .completed }
     private var dimmed: Bool { task.status == .completed || task.status == .cancelled }
 
+    @State private var isDropTarget = false
+
     var body: some View {
+        if editing {
+            row // not draggable while editing, so you can drag-select text to copy
+        } else {
+            row
+                .draggable(task.id.uuidString) {
+                    Text(task.title).font(Theme.font(12.5)).padding(6)
+                }
+                .dropDestination(for: String.self) { dropped, _ in
+                    guard let id = dropped.first.flatMap(UUID.init(uuidString:)) else { return false }
+                    store.moveTask(id, onto: task.id) // ignored if it's from another category
+                    return true
+                } isTargeted: { isDropTarget = $0 }
+        }
+    }
+
+    /// Drag a task onto another in the same category to take its place.
+    private var row: some View {
         HStack(spacing: 10) {
             if task.status == .cancelled {
                 Image(systemName: "xmark").font(.system(size: 9)).foregroundStyle(Theme.faint).frame(width: 14)
@@ -45,6 +64,11 @@ struct TaskRow: View {
             }
         }
         .padding(.vertical, 5)
+        .background(
+            RoundedRectangle(cornerRadius: 5)
+                .fill(isDropTarget ? Color.black.opacity(0.06) : .clear)
+                .padding(.horizontal, -6)
+        )
         .contextMenu { menu }
     }
 

@@ -2,7 +2,7 @@
 
 ✅ = tested automatically or by launching the app · ⬜ = needs a hands-on check on the Mac (requires a real mouse, eyes, or keyboard)
 
-## Tested automatically (`swift run LogicChecks`, 27 checks)
+## Tested automatically (`swift run LogicChecks`, 35 checks)
 - ✅ New tasks go to To-do (today); blank titles ignored
 - ✅ Bubble count = To-do + Pending (Later, Completed and Cancelled not counted)
 - ✅ Completed tab shows only the chosen day; earlier days stay in history
@@ -11,11 +11,13 @@
 - ✅ Everything survives quitting and reopening
 - ✅ A corrupted data file is kept aside, not destroyed
 - ✅ Category reorder rule (drag up, drag down, drop on itself, saved order)
+- ✅ Task reorder rule within a category (up, down, other category ignored, new tasks at bottom, saved, old files still load)
 
 ## Tested by launching the app
 - ✅ App builds into `FloatingTodo.app` and launches without errors
 - ✅ Bubble appears as a 46 pt floating window (above normal windows) at its home position
 - ✅ Bubble shows the correct count from saved data
+- ✅ In-app self-test (`FLOATINGTODO_SELFTEST=1`): bubble stays 46 pt through open/close, panel keeps its size, ⌃⌥N puts the cursor in Add new todo, ⌘V ⌘A ⌘C ⌘X work
 - ✅ Panel layout renders: header date, 5 tabs, grouped tasks, add bar (checked from a snapshot image)
 
 ## Needs you (≈15 minutes)
@@ -37,6 +39,11 @@
 - ⬜ Check / uncheck, double-click rename, right-click moves between tabs
 - ⬜ Completed tab ‹ › history works
 - ⬜ Right-click the bubble → Quit
+
+**Added in round 4**
+- ⬜ Switching desktops / full-screen apps with the panel open or closed: the bubble never appears enlarged
+- ⬜ Copy/paste while adding and while renaming a task; ⌘Z undo (not yet confirmed)
+- ⬜ Drag a task onto another in the same category: it takes that spot, and the order survives a restart
 
 **Added in round 3**
 - ⬜ Bubble sits in the bottom-right corner, not hidden by the Dock

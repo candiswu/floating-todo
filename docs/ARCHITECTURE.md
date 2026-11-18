@@ -51,7 +51,7 @@ Swift, using **AppKit** for the window and **SwiftUI** for what's drawn inside i
 
 ## Key design decisions (and why)
 
-1. **One window that changes size.** The bubble and panel are the same window. When it opens, the panel grows from the bubble's corner, so the pointer never "leaves" while moving from bubble into panel.
+1. **One window that changes size.** The bubble and panel are the same window. When it opens, the panel grows from the bubble's corner. The panel must stay above the Dock's strip, so with the bubble in the bottom-right corner there's a small gap; the hover check counts the bubble's spot and that gap as part of the widget.
 
 2. **Hover is checked by polling.** `tick()` runs 20 times a second and asks "is the pointer inside the window?" The usual approach (tracking areas) stops working when the faded panel ignores clicks. Polling also keeps all the timing rules in one function. It costs almost nothing.
 

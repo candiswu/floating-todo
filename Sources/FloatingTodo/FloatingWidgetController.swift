@@ -72,7 +72,10 @@ final class FloatingWidgetController {
     /// the panel is click-through, and it treats bubble + panel as one area.
     private func tick() {
         guard !menuOpen else { return }
-        let inside = panel.frame.contains(NSEvent.mouseLocation)
+        // When open, the bubble's spot and any gap up to the panel count as "inside",
+        // so moving from the corner bubble up into the panel never closes it.
+        let area = state.isExpanded ? panel.frame.union(bubbleRect) : panel.frame
+        let inside = area.contains(NSEvent.mouseLocation)
         let buttonDown = NSEvent.pressedMouseButtons != 0
         let now = Date()
 
@@ -193,13 +196,15 @@ final class FloatingWidgetController {
     }
 
     private static func isVisible(_ rect: NSRect) -> Bool {
-        NSScreen.screens.contains { $0.visibleFrame.contains(NSPoint(x: rect.midX, y: rect.midY)) }
+        NSScreen.screens.contains { $0.frame.contains(NSPoint(x: rect.midX, y: rect.midY)) }
     }
 
-    /// Top-right corner of the main display.
+    /// Home position: the very bottom-right corner of the main display, out of the way
+    /// of app windows. (The Dock is centered, so it normally doesn't reach this corner.)
     private static func defaultOrigin() -> NSPoint {
-        let vf = (NSScreen.main ?? NSScreen.screens[0]).visibleFrame
-        return NSPoint(x: vf.maxX - bubbleSize.width - 24, y: vf.maxY - bubbleSize.height - 24)
+        let f = (NSScreen.main ?? NSScreen.screens[0]).frame
+        let margin: CGFloat = 6
+        return NSPoint(x: f.maxX - bubbleSize.width - margin, y: f.minY + margin)
     }
 
     // MARK: - System events

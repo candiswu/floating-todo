@@ -14,7 +14,7 @@
 
 ## Tested by launching the app
 - ✅ App builds into `FloatingTodo.app` and launches without errors
-- ✅ Bubble appears as a 46 pt floating window (above normal windows) at the top-right of the screen
+- ✅ Bubble appears as a 46 pt floating window (above normal windows) at its home position
 - ✅ Bubble shows the correct count from saved data
 - ✅ Panel layout renders: header date, 5 tabs, grouped tasks, add bar (checked from a snapshot image)
 
@@ -37,6 +37,10 @@
 - ⬜ Check / uncheck, double-click rename, right-click moves between tabs
 - ⬜ Completed tab ‹ › history works
 - ⬜ Right-click the bubble → Quit
+
+**Added in round 3**
+- ⬜ Bubble sits in the bottom-right corner, not hidden by the Dock
+- ⬜ Moving the pointer from the corner bubble up into the panel keeps it open
 
 **Added in round 2**
 - ⬜ Hovering always shows the light panel (never the dark grey one), in Dark Mode

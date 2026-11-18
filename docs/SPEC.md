@@ -11,7 +11,8 @@ Status legend: ✅ confirmed by you · 🔧 default (easy to change) · ❓ open
 - 🔧 Category headers and labels are lowercase, like the screenshots.
 
 ### Floating behavior
-- ✅ Bubble can be dragged anywhere and remembers its position across launches.
+- ✅ Bubble lives in the very bottom-right corner of the main display, out of the way of app windows. The panel opens up and to the left from there and may cover other windows.
+- ✅ Bubble can still be dragged anywhere and remembers its position across launches. To send it back to the corner: `defaults delete com.candiswu.floatingtodo bubbleOrigin`, then reopen the app.
 - ✅ Floats above normal windows, visible on every desktop (Space), **not** over full-screen apps.
 - ✅ Hovering the bubble opens the panel **without** taking keyboard focus from the app you're typing in.
 - ✅ Clicking lets you interact. Clicking a checkbox does not take keyboard focus; clicking a text field does (you need it to type).

@@ -14,6 +14,12 @@ final class WidgetState: ObservableObject {
         didSet { UserDefaults.standard.set(draftCategory.rawValue, forKey: "draftCategory") }
     }
     @Published var collapsedCategories: Set<TaskCategory> = []
+    /// Your priority order for category sections (drag headers to change). Remembered.
+    @Published var categoryOrder: [TaskCategory] {
+        didSet { UserDefaults.standard.set(categoryOrder.map(\.rawValue), forKey: "categoryOrder") }
+    }
+    /// Bumped to put the cursor in "Add new todo" (quick-capture shortcut).
+    @Published var focusAddRequest = 0
     /// Today's date; refreshed at midnight so the header and Completed tab roll over.
     @Published var today = Date()
     /// Which day the Completed tab is showing (history stepper).
@@ -21,10 +27,22 @@ final class WidgetState: ObservableObject {
 
     /// Set by the controller: open the panel right now (bubble was clicked).
     var expandNow: () -> Void = {}
+    /// Set by the controller: Esc in the add field (close, give the keyboard back).
+    var dismiss: () -> Void = {}
 
     init() {
-        let saved = UserDefaults.standard.string(forKey: "draftCategory")
-        draftCategory = saved.flatMap(TaskCategory.init(rawValue:)) ?? .personal
+        let defaults = UserDefaults.standard
+        draftCategory = defaults.string(forKey: "draftCategory").flatMap(TaskCategory.init(rawValue:)) ?? .personal
+        let savedOrder = (defaults.stringArray(forKey: "categoryOrder") ?? []).compactMap(TaskCategory.init(rawValue:))
+        categoryOrder = TaskQueries.completeOrder(savedOrder)
+    }
+
+    func moveCategory(_ moving: TaskCategory, onto target: TaskCategory) {
+        categoryOrder = TaskQueries.reorder(categoryOrder, moving: moving, onto: target)
+    }
+
+    func moveCategoryToTop(_ category: TaskCategory) {
+        categoryOrder = [category] + categoryOrder.filter { $0 != category }
     }
 
     func dayDidChange() {

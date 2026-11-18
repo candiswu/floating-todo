@@ -27,6 +27,7 @@ final class FloatingWidgetController {
     private var menuOpen = false
     private var isFaded = false
     private var timer: Timer?
+    private var hotKey: QuickCaptureHotKey?
 
     init(store: TaskStore, state: WidgetState) {
         self.store = store
@@ -36,8 +37,11 @@ final class FloatingWidgetController {
 
         let host = FirstClickHostingView(rootView: RootView(store: store, state: state))
         host.sizingOptions = [] // the controller decides the window size, not SwiftUI
+        host.appearance = NSAppearance(named: .aqua) // light look regardless of Dark Mode
         panel.contentView = host
         state.expandNow = { [weak self] in self?.expand() }
+        state.dismiss = { [weak self] in self?.dismiss() }
+        hotKey = QuickCaptureHotKey { [weak self] in self?.quickCapture() }
 
         if saved == nil || !Self.isVisible(bubbleRect) { bubbleOrigin = Self.defaultOrigin() }
         observeSystemEvents()
@@ -73,7 +77,9 @@ final class FloatingWidgetController {
         let now = Date()
 
         if state.isExpanded {
-            if inside {
+            // While you're typing in the panel it stays open, wherever the pointer is.
+            // It closes once you press Esc or click into another app.
+            if inside || panel.isKeyWindow {
                 leaveStart = nil
                 setFaded(false)
             } else if !buttonDown {
@@ -93,6 +99,22 @@ final class FloatingWidgetController {
                 hoverStart = nil
             }
         }
+    }
+
+    // MARK: - Quick capture (⌃⌥N from anywhere)
+
+    /// Opens the panel with the cursor in "Add new todo", ready to type.
+    private func quickCapture() {
+        state.selectedTab = .todo
+        expand()
+        setFaded(false)
+        panel.makeKey() // keyboard goes to the panel without bringing the app forward
+        state.focusAddRequest += 1
+    }
+
+    /// Esc in the add field: close (or just let go of the keyboard if pinned).
+    private func dismiss() {
+        if state.isPinned { giveFocusBack() } else { collapse() }
     }
 
     // MARK: - Expand / collapse / fade

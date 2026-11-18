@@ -30,14 +30,15 @@ Swift, using **AppKit** for the window and **SwiftUI** for what's drawn inside i
 |---|---|
 | `TaskModel.swift` | `TaskItem` (one task), `TaskStatus` (the 5 tabs), `TaskCategory` (the 5 categories). |
 | `TaskStore.swift` | The list of tasks. Every change (`add`, `setStatus`, `rename`, `setCategory`, `delete`) saves to disk immediately. Also handles a broken data file safely. |
-| `TaskQueries.swift` | Pure functions: which tasks each tab shows, the bubble count, grouping by category. |
+| `TaskQueries.swift` | Pure functions: which tasks each tab shows, the bubble count, grouping by category in your priority order, and the drag-to-reorder rule. |
 
 ### `Sources/FloatingTodo/`
 | File | What it holds |
 |---|---|
 | `main.swift` | Starts the app with no Dock icon. |
 | `AppDelegate.swift` | Creates the store, the state, and the controller. Also a developer snapshot switch. |
-| `WidgetState.swift` | Expanded? Pinned? Which tab? The half-typed new task. Today's date. |
+| `WidgetState.swift` | Expanded? Pinned? Which tab? The half-typed new task. Today's date. Category priority order. |
+| `QuickCaptureHotKey.swift` | The ⌃⌥N shortcut that works from any app. |
 | `FloatingWidgetController.swift` | **The heart of the floating behavior.** The window, hover/collapse/fade, dragging, screen edges, multiple displays. |
 | `Views/RootView.swift` | Shows the bubble or the panel. Also contains `BubbleView`. |
 | `Views/TaskPanelView.swift` | Header, tabs (`TabBar`), task list, day stepper, add bar. |
@@ -62,8 +63,14 @@ Swift, using **AppKit** for the window and **SwiftUI** for what's drawn inside i
 
 6. **Sync-ready data.** Every task has a permanent `id`, an `updatedAt` time, and an empty `notionPageID`. Notion sync (v2) can match tasks and resolve conflicts without changing the file format.
 
-7. **Safe saving.** Writes are atomic: a crash can't leave a half-written file. An unreadable file is renamed aside, never overwritten.
+7. **Always light.** Your Mac is in Dark Mode; the frosted glass is forced to the light appearance (`.aqua`) in `FrostedBackground` and the window, otherwise it turns grey and the faint labels vanish.
+
+8. **Stays open while typing.** `tick()` keeps the panel open while it holds the keyboard (`panel.isKeyWindow`), so quick capture works without the mouse.
+
+9. **Global shortcut without permissions.** Carbon's `RegisterEventHotKey` is old but still the standard way; unlike listening to all key presses, it needs no Accessibility permission.
+
+10. **Safe saving.** Writes are atomic: a crash can't leave a half-written file. An unreadable file is renamed aside, never overwritten.
 
 ## Where things are saved
 - Tasks: `~/Library/Application Support/FloatingTodo/tasks.json`
-- Bubble position and last category: macOS user defaults (`defaults read com.candiswu.floatingtodo`)
+- Bubble position, last category, category order: macOS user defaults (`defaults read com.candiswu.floatingtodo`)

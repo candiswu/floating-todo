@@ -2,7 +2,7 @@
 
 ✅ = tested automatically or by launching the app · ⬜ = needs a hands-on check on the Mac (requires a real mouse, eyes, or keyboard)
 
-## Tested automatically (`swift run LogicChecks`, 23 checks)
+## Tested automatically (`swift run LogicChecks`, 27 checks)
 - ✅ New tasks go to To-do (today); blank titles ignored
 - ✅ Bubble count = To-do + Pending (Later, Completed and Cancelled not counted)
 - ✅ Completed tab shows only the chosen day; earlier days stay in history
@@ -10,6 +10,7 @@
 - ✅ Edit, category change, all status moves, delete
 - ✅ Everything survives quitting and reopening
 - ✅ A corrupted data file is kept aside, not destroyed
+- ✅ Category reorder rule (drag up, drag down, drop on itself, saved order)
 
 ## Tested by launching the app
 - ✅ App builds into `FloatingTodo.app` and launches without errors
@@ -32,9 +33,16 @@
 
 **Tasks**
 - ⬜ Add a task with Return, change its category in the add bar
-- ⬜ After typing a task and moving away, keyboard focus returns to your previous app
+- ⬜ After typing a task, pressing Esc (or clicking another app) returns keyboard focus to your previous app
 - ⬜ Check / uncheck, double-click rename, right-click moves between tabs
 - ⬜ Completed tab ‹ › history works
 - ⬜ Right-click the bubble → Quit
+
+**Added in round 2**
+- ⬜ Hovering always shows the light panel (never the dark grey one), in Dark Mode
+- ⬜ Drag a category header onto another: sections reorder, and the order survives a restart
+- ⬜ Right-click a category header → Move to top
+- ⬜ From another app press ⌃⌥N: panel opens with the cursor in Add new todo; type + Return adds it; Esc closes and you can keep typing in your app
+- ⬜ While typing in the add field, moving the pointer away does not close the panel
 
 Note anything that feels off. Timings (open delay 0.25 s, close delay 0.4 s, fade levels) are one-line changes at the top of `FloatingWidgetController.swift`.

@@ -26,11 +26,29 @@ public enum TaskQueries {
         }
     }
 
-    /// Groups tasks by category in the fixed category order, skipping empty ones.
-    public static func grouped(_ tasks: [TaskItem]) -> [(category: TaskCategory, tasks: [TaskItem])] {
-        TaskCategory.allCases.compactMap { cat in
+    /// Groups tasks by category in your priority order, skipping empty ones.
+    public static func grouped(_ tasks: [TaskItem], order: [TaskCategory] = TaskCategory.allCases)
+        -> [(category: TaskCategory, tasks: [TaskItem])] {
+        completeOrder(order).compactMap { cat in
             let items = tasks.filter { $0.category == cat }
             return items.isEmpty ? nil : (cat, items)
         }
+    }
+
+    /// Drag-and-drop rule: `moving` takes the place of `onto`.
+    /// Dropping on a category above moves it up; dropping on one below moves it down.
+    public static func reorder(_ order: [TaskCategory], moving: TaskCategory, onto: TaskCategory) -> [TaskCategory] {
+        var result = completeOrder(order)
+        guard moving != onto, let to = result.firstIndex(of: onto) else { return result }
+        result.removeAll { $0 == moving }
+        result.insert(moving, at: to)
+        return result
+    }
+
+    /// Makes sure every category appears exactly once (e.g. if a category is added later).
+    public static func completeOrder(_ order: [TaskCategory]) -> [TaskCategory] {
+        var seen = Set<TaskCategory>()
+        let known = order.filter { seen.insert($0).inserted }
+        return known + TaskCategory.allCases.filter { !seen.contains($0) }
     }
 }

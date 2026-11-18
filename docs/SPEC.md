@@ -21,7 +21,8 @@ Status legend: ✅ confirmed by you · 🔧 default (easy to change) · ❓ open
 - 🔧 Hover must rest on the bubble for 0.25 s before it opens (so passing over it doesn't). Clicking the bubble opens it immediately.
 - 🔧 After the pointer leaves, there is a 0.4 s grace period before it collapses/fades. The panel grows from the bubble's corner, so moving from bubble into panel never leaves the widget.
 - 🔧 **Faded panel is click-through**: while faded, clicks go to the window underneath. Moving the pointer over it un-fades it and it becomes clickable again.
-- 🔧 When the panel collapses while you were typing in it, keyboard focus goes back to the app you were using.
+- 🔧 While you're typing in the panel it stays open even if the pointer leaves. It closes on Esc or when you click into another app, and keyboard focus goes back to the app you were using.
+- ✅ The panel always uses the light frosted look, even when macOS is in Dark Mode.
 - 🔧 Drag the bubble, or the panel's date header, to move the widget. Nothing opens or closes while a mouse button is held.
 - 🔧 Screen edges: the panel opens toward the side of the screen with more room and is kept fully on-screen. Multiple displays: it opens on the display the bubble is on; if that display is disconnected, the bubble moves back onto a visible display.
 - 🔧 No Dock icon. Right-click the bubble or the panel header for **Quit**.
@@ -41,6 +42,9 @@ Status legend: ✅ confirmed by you · 🔧 default (easy to change) · ❓ open
 - 🔧 Cancelled shows every cancelled task, newest first. Right-click → Move to To-do to restore, or Delete to remove permanently.
 - 🔧 The day changes at local midnight.
 - 🔧 The add bar remembers the last category you picked.
+- ✅ **Category priority**: drag a category header onto another to reorder sections (or right-click → Move to top). The order is remembered until you change it, and applies to every tab.
+- ✅ **Quick capture**: 🔧 ⌃⌥N from any app opens the panel with the cursor in Add new todo. Return adds (and stays ready for another), Esc closes.
+- 🔧 No color-coding of categories; grouping under headers keeps it simple and matches the reference look.
 - ✅ Saves automatically after every change and works fully offline (a JSON file on your Mac).
 
 ### Acceptance checklist — v1

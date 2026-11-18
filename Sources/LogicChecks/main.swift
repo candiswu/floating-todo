@@ -57,7 +57,17 @@ func check(_ ok: Bool, _ name: String) {
 
     print("Grouping")
     let groups = TaskQueries.grouped(store.tasks)
-    check(groups.map(\.category) == [.recruiting, .research, .personal], "groups follow fixed category order, skip empty")
+    check(groups.map(\.category) == [.recruiting, .research, .personal], "groups follow default category order, skip empty")
+
+    print("Category priority")
+    let base = TaskCategory.allCases // school, recruiting, research, swe, personal
+    let up = TaskQueries.reorder(base, moving: .recruiting, onto: .school)
+    check(up == [.recruiting, .school, .research, .swe, .personal], "drag up onto first → becomes first")
+    let down = TaskQueries.reorder(base, moving: .school, onto: .personal)
+    check(down == [.recruiting, .research, .swe, .personal, .school], "drag down onto last → becomes last")
+    check(TaskQueries.reorder(base, moving: .swe, onto: .swe) == base, "dropping on itself changes nothing")
+    check(TaskQueries.grouped(store.tasks, order: [.personal]).map(\.category) == [.personal, .recruiting, .research],
+          "custom order used; missing categories filled in after")
 
     print("Saving")
     let reloaded = TaskStore(fileURL: file, now: { clock })

@@ -6,6 +6,9 @@ struct TaskPanelView: View {
     @ObservedObject var store: TaskStore
     @ObservedObject var state: WidgetState
 
+    @State private var dropTarget: TaskCategory?
+    @FocusState private var addFieldFocused: Bool
+
     private var tab: TaskStatus { state.selectedTab }
 
     private static let headerDate: DateFormatter = {
@@ -87,7 +90,7 @@ struct TaskPanelView: View {
                         .frame(maxWidth: .infinity)
                         .padding(.top, 40)
                 }
-                ForEach(TaskQueries.grouped(items), id: \.category) { group in
+                ForEach(TaskQueries.grouped(items, order: state.categoryOrder), id: \.category) { group in
                     categoryHeader(group.category)
                     if !state.collapsedCategories.contains(group.category) {
                         ForEach(group.tasks) { task in
@@ -101,24 +104,42 @@ struct TaskPanelView: View {
         }
     }
 
+    /// Click to fold/unfold. Drag onto another header to change priority order.
     private func categoryHeader(_ category: TaskCategory) -> some View {
         let collapsed = state.collapsedCategories.contains(category)
-        return Button {
-            if collapsed { state.collapsedCategories.remove(category) } else { state.collapsedCategories.insert(category) }
-        } label: {
-            HStack(spacing: 6) {
-                Image(systemName: "triangle.fill")
-                    .font(.system(size: 4))
-                    .rotationEffect(.degrees(collapsed ? 90 : 180))
-                    .foregroundStyle(Theme.faint)
-                Text(category.label).font(Theme.font(13, .medium)).foregroundStyle(Theme.ink)
-                Spacer()
-            }
-            .contentShape(Rectangle())
+        return HStack(spacing: 6) {
+            Image(systemName: "triangle.fill")
+                .font(.system(size: 4))
+                .rotationEffect(.degrees(collapsed ? 90 : 180))
+                .foregroundStyle(Theme.faint)
+            Text(category.label).font(Theme.font(13, .medium)).foregroundStyle(Theme.ink)
+            Spacer()
         }
-        .buttonStyle(.plain)
-        .padding(.top, 10)
-        .padding(.bottom, 4)
+        .padding(.vertical, 3)
+        .contentShape(Rectangle())
+        .background(
+            RoundedRectangle(cornerRadius: 5)
+                .fill(dropTarget == category ? Color.black.opacity(0.06) : .clear)
+                .padding(.horizontal, -6)
+        )
+        .onTapGesture {
+            if collapsed { state.collapsedCategories.remove(category) } else { state.collapsedCategories.insert(category) }
+        }
+        .draggable(category.rawValue) {
+            Text(category.label).font(Theme.font(13, .medium)).padding(6)
+        }
+        .dropDestination(for: String.self) { dropped, _ in
+            guard let moving = dropped.first.flatMap(TaskCategory.init(rawValue:)) else { return false }
+            state.moveCategory(moving, onto: category)
+            return true
+        } isTargeted: { over in
+            if over { dropTarget = category } else if dropTarget == category { dropTarget = nil }
+        }
+        .contextMenu {
+            Button("Move to top") { state.moveCategoryToTop(category) }
+        }
+        .padding(.top, 7)
+        .padding(.bottom, 1)
     }
 
     // "Add new todo" — category menu, text field, plus button.
@@ -140,7 +161,12 @@ struct TaskPanelView: View {
                 .textFieldStyle(.plain)
                 .font(Theme.font(12))
                 .foregroundStyle(Theme.ink)
-                .onSubmit(addTask)
+                .focused($addFieldFocused)
+                .onSubmit(addTask)                     // Return: add, stay ready for the next one
+                .onExitCommand { state.dismiss() }     // Esc: close and return to what you were doing
+                .onChange(of: state.focusAddRequest, initial: true) { _, request in
+                    if request > 0 { DispatchQueue.main.async { addFieldFocused = true } }
+                }
 
             Button(action: addTask) {
                 Image(systemName: "plus").font(.system(size: 11)).foregroundStyle(Theme.faint)

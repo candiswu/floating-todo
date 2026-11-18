@@ -7,7 +7,7 @@ enum Theme {
         .system(size: size, weight: weight, design: .monospaced) // typewriter-style
     }
     static let ink = Color(white: 0.22)
-    static let faint = Color(white: 0.58)
+    static let faint = Color(white: 0.5)
     static let well = Color.black.opacity(0.045)   // tab track, add bar
     static let cornerRadius: CGFloat = 14
 }
@@ -22,10 +22,13 @@ struct FrostedBackground: NSViewRepresentable {
         view.blendingMode = .behindWindow
         view.state = .active // stay frosted even though the app is never active
         view.maskImage = Self.roundedMask(cornerRadius)
+        view.appearance = NSAppearance(named: .aqua) // always light glass, even in Dark Mode
         return view
     }
 
-    func updateNSView(_ view: NSVisualEffectView, context: Context) {}
+    func updateNSView(_ view: NSVisualEffectView, context: Context) {
+        view.appearance = NSAppearance(named: .aqua)
+    }
 
     private static func roundedMask(_ r: CGFloat) -> NSImage {
         let edge = r * 2 + 1

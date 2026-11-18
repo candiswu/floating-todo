@@ -7,7 +7,7 @@ enum Theme {
         .system(size: size, weight: weight, design: .monospaced) // typewriter-style
     }
     static let ink = Color(white: 0.22)
-    static let faint = Color(white: 0.5)
+    static let faint = Color(white: 0.32)          // secondary text: date, finished/cancelled tasks, icons
     static let tabIdle = Color(white: 0.25)       // unselected tab labels: darker so they stay readable
     static let well = Color.black.opacity(0.045)   // tab track, add bar
     static let cornerRadius: CGFloat = 14

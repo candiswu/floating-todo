@@ -7,7 +7,7 @@ Status legend: ✅ confirmed by you · 🔧 default (easy to change) · ❓ open
 
 ### Look
 - ✅ Frosted-white translucent panel, rounded corners, soft shadow, typewriter-style (monospaced) text, matching the reference screenshots.
-- ✅ Unselected tab labels use a darker grey than other secondary text so they stay readable.
+- ✅ Text is kept dark for readability: unselected tab labels, the date, and finished or cancelled tasks (which stay crossed out).
 - 🔧 Panel is 390 × 480 pt. Bubble is a 46 pt frosted circle showing today's count.
 - 🔧 Category headers and labels are lowercase, like the screenshots.
 

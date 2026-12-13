@@ -1,5 +1,6 @@
 import Foundation
 import Combine
+import os
 
 /// Owns the task list: every change goes through here and is saved to disk at once.
 @MainActor
@@ -9,6 +10,7 @@ public final class TaskStore: ObservableObject {
     @Published public private(set) var loadWarning: String?
 
     public let fileURL: URL
+    private static let log = Logger(subsystem: "com.candiswu.floatingtodo", category: "storage")
     private let now: () -> Date
 
     /// The real data file: ~/Library/Application Support/FloatingTodo/tasks.json
@@ -133,7 +135,7 @@ public final class TaskStore: ObservableObject {
             let data = try Self.encoder().encode(FileFormat(version: 1, tasks: tasks))
             try data.write(to: fileURL, options: .atomic) // atomic: never leaves a half-written file
         } catch {
-            NSLog("FloatingTodo: save failed: \(error)")
+            Self.log.error("Saving tasks failed: \(error.localizedDescription, privacy: .public)")
         }
     }
 }

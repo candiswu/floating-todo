@@ -1,7 +1,9 @@
+#if DEBUG
 import AppKit
 import FloatingTodoCore
 
 /// Developer-only checks that run inside the real app, without needing a mouse.
+/// Compiled into debug builds only (`swift build`), never into the installed app.
 /// They do nothing unless one of these environment variables is set:
 ///
 ///   FLOATINGTODO_SNAPSHOT=/path/out.png  open the panel, save a picture of it, quit
@@ -112,3 +114,4 @@ enum DevTools {
         DispatchQueue.main.asyncAfter(deadline: .now() + seconds) { MainActor.assumeIsolated { work() } }
     }
 }
+#endif

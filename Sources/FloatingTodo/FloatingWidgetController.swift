@@ -88,8 +88,9 @@ final class FloatingWidgetController {
                 leaveStart = nil
                 setFaded(false)
             } else if !buttonDown {
-                leaveStart = leaveStart ?? now
-                if now.timeIntervalSince(leaveStart!) >= leaveGrace {
+                let start = leaveStart ?? now
+                leaveStart = start
+                if now.timeIntervalSince(start) >= leaveGrace {
                     state.isPinned ? setFaded(true) : collapse()
                 }
             }
@@ -98,8 +99,9 @@ final class FloatingWidgetController {
             if !inside { waitForPointerToLeave = false }
             if buttonDown { waitForPointerToLeave = true } // dragging or clicking: no hover-open
             if inside && !waitForPointerToLeave {
-                hoverStart = hoverStart ?? now
-                if now.timeIntervalSince(hoverStart!) >= openDelay { expand() }
+                let start = hoverStart ?? now
+                hoverStart = start
+                if now.timeIntervalSince(start) >= openDelay { expand() }
             } else {
                 hoverStart = nil
             }
@@ -266,10 +268,12 @@ final class FloatingWidgetController {
         if state.isExpanded { panel.setFrameOrigin(panelFrame().origin) }
     }
 
+    #if DEBUG
     // MARK: - Developer tools (see DevTools.swift)
 
     var panelWindow: NSPanel { panel }
     var bubbleWindow: NSPanel { bubble }
+    #endif
 }
 
 /// A borderless, fixed-size floating panel that never activates the app.

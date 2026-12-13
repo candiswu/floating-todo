@@ -18,6 +18,7 @@
 - ✅ Bubble appears as a 46 pt floating window (above normal windows) at its home position
 - ✅ Bubble shows the correct count from saved data
 - ✅ In-app self-test (`FLOATINGTODO_SELFTEST=1`): bubble stays 46 pt through open/close, panel keeps its size, ⌃⌥N puts the cursor in Add new todo, ⌘V ⌘A ⌘C ⌘X work
+- ✅ Installed (release) app contains no developer test code
 - ✅ Panel layout renders: header date, 5 tabs, grouped tasks, add bar (checked from a snapshot image)
 
 ## Needs you (≈15 minutes)
@@ -39,6 +40,10 @@
 - ⬜ Check / uncheck, double-click rename, right-click moves between tabs
 - ⬜ Completed tab ‹ › history works
 - ⬜ Right-click the bubble → Quit
+
+**Added in round 5**
+- ⬜ Dropping a dragged task onto Add new todo (or another app) gives its title, not a long code
+- ⬜ Dragging tasks and categories still reorders them; a task can't be dropped into a different category
 
 **Added in round 4**
 - ⬜ Switching desktops / full-screen apps with the panel open or closed: the bubble never appears enlarged

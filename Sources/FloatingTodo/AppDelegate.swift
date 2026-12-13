@@ -12,6 +12,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         let controller = FloatingWidgetController(store: store, state: state) // windows + hover
         self.controller = controller
         controller.show()
+        #if DEBUG
         DevTools.runIfRequested(controller: controller, state: state) // only with special env vars
+        #endif
     }
 }

@@ -25,6 +25,16 @@ final class WidgetState: ObservableObject {
     /// Which day the Completed tab is showing (history stepper).
     @Published var completedDay = Date()
 
+    /// What is being dragged inside the panel. Drops read this instead of the dragged
+    /// text, so other apps and text fields only ever receive a readable title.
+    /// Not @Published: starting a drag shouldn't redraw the panel.
+    var dragging: DragItem?
+
+    enum DragItem: Equatable {
+        case task(UUID)
+        case category(TaskCategory)
+    }
+
     /// Set by the controller: open the panel right now (bubble was clicked).
     var expandNow: () -> Void = {}
     /// Set by the controller: Esc in the add field (close, give the keyboard back).
@@ -43,6 +53,13 @@ final class WidgetState: ObservableObject {
 
     func moveCategoryToTop(_ category: TaskCategory) {
         categoryOrder = [category] + categoryOrder.filter { $0 != category }
+    }
+
+    /// Completed tab history stepper: -1 = previous day, +1 = next day.
+    func stepCompletedDay(by days: Int) {
+        if let day = Calendar.current.date(byAdding: .day, value: days, to: completedDay) {
+            completedDay = day
+        }
     }
 
     func dayDidChange() {

@@ -30,15 +30,15 @@ Swift, using **AppKit** for the window and **SwiftUI** for what's drawn inside i
 |---|---|
 | `TaskModel.swift` | `TaskItem` (one task, including its drag position `sortIndex`), `TaskStatus` (the 5 tabs), `TaskCategory` (the 5 categories). |
 | `TaskStore.swift` | The list of tasks. Every change (`add`, `setStatus`, `rename`, `setCategory`, `moveTask`, `delete`) saves to disk immediately. Also handles a broken data file safely. |
-| `TaskQueries.swift` | Pure functions: which tasks each tab shows, the bubble count, grouping by category in your priority order, and the drag-to-reorder rule. |
+| `TaskQueries.swift` | Pure functions (and the `TaskGroup` type): which tasks each tab shows, the bubble count, grouping by category in your priority order, and the drag-to-reorder rule. |
 
 ### `Sources/FloatingTodo/`
 | File | What it holds |
 |---|---|
 | `main.swift` | Starts the app with no Dock icon. |
 | `AppDelegate.swift` | Creates the store, the state, and the controller. |
-| `DevTools.swift` | Developer-only: a layout snapshot and an in-app self-test (windows, quick capture, copy/paste). Off unless an environment variable is set; see the file. |
-| `WidgetState.swift` | Expanded? Pinned? Which tab? The half-typed new task. Today's date. Category priority order. |
+| `DevTools.swift` | Developer-only: a layout snapshot and an in-app self-test (windows, quick capture, copy/paste). Compiled into debug builds only, and run only when an environment variable is set; see the file. |
+| `WidgetState.swift` | Expanded? Pinned? Which tab? The half-typed new task. Today's date. Category priority order. What is being dragged. |
 | `QuickCaptureHotKey.swift` | The ⌃⌥N shortcut that works from any app. |
 | `FloatingWidgetController.swift` | **The heart of the floating behavior.** The bubble and panel windows, hover/collapse/fade, dragging, screen edges, multiple displays, and ⌘C/⌘V/⌘X/⌘A/⌘Z handling. |
 | `Views/BubbleView.swift` | The collapsed bubble with today's count. |
@@ -74,7 +74,9 @@ Swift, using **AppKit** for the window and **SwiftUI** for what's drawn inside i
 
 11. **Task order = a number per task.** `sortIndex` stores each task's position. Dragging reuses the group's existing numbers in the new order, so new tasks (numbered by creation time) still land at the bottom. Older saved files without it still load.
 
-12. **Safe saving.** Writes are atomic: a crash can't leave a half-written file. An unreadable file is renamed aside, never overwritten.
+12. **Drag and drop reads app state, not the dragged text.** When a drag starts, `WidgetState.dragging` records which task or category it is, and drops read that. The drag itself carries only the title, so dropping onto a text field or another app gives readable text, never an internal ID.
+
+13. **Safe saving.** Writes are atomic: a crash can't leave a half-written file. An unreadable file is renamed aside, never overwritten.
 
 ## Where things are saved
 - Tasks: `~/Library/Application Support/FloatingTodo/tasks.json`

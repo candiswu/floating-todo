@@ -1,4 +1,5 @@
 import SwiftUI
+import UniformTypeIdentifiers
 import FloatingTodoCore
 
 /// The expanded panel: date header, tabs, grouped task list, add bar.
@@ -66,10 +67,10 @@ struct TaskPanelView: View {
         let cal = Calendar.current
         let isToday = cal.isDate(state.completedDay, inSameDayAs: state.today)
         return HStack(spacing: 14) {
-            Button("‹") { state.completedDay = cal.date(byAdding: .day, value: -1, to: state.completedDay)! }
+            Button("‹") { state.stepCompletedDay(by: -1) }
             Text(isToday ? "today" : state.completedDay.formatted(.dateTime.month(.abbreviated).day()))
                 .frame(minWidth: 70)
-            Button("›") { state.completedDay = cal.date(byAdding: .day, value: 1, to: state.completedDay)! }
+            Button("›") { state.stepCompletedDay(by: 1) }
                 .disabled(isToday)
                 .opacity(isToday ? 0.3 : 1)
         }
@@ -90,11 +91,11 @@ struct TaskPanelView: View {
                         .frame(maxWidth: .infinity)
                         .padding(.top, 40)
                 }
-                ForEach(TaskQueries.grouped(items, order: state.categoryOrder), id: \.category) { group in
+                ForEach(TaskQueries.grouped(items, order: state.categoryOrder)) { group in
                     categoryHeader(group.category)
                     if !state.collapsedCategories.contains(group.category) {
                         ForEach(group.tasks) { task in
-                            TaskRow(task: task, store: store)
+                            TaskRow(task: task, store: store, state: state)
                         }
                     }
                 }
@@ -117,23 +118,27 @@ struct TaskPanelView: View {
         }
         .padding(.vertical, 3)
         .contentShape(Rectangle())
-        .background(
-            RoundedRectangle(cornerRadius: 5)
-                .fill(dropTarget == category ? Color.black.opacity(0.06) : .clear)
-                .padding(.horizontal, -6)
-        )
+        .dropHighlight(dropTarget == category)
         .onTapGesture {
             if collapsed { state.collapsedCategories.remove(category) } else { state.collapsedCategories.insert(category) }
         }
-        .draggable(category.rawValue) {
+        .onDrag {
+            state.dragging = .category(category)
+            return NSItemProvider(object: category.label as NSString)
+        } preview: {
             Text(category.label).font(Theme.font(13, .medium)).padding(6)
         }
-        .dropDestination(for: String.self) { dropped, _ in
-            guard let moving = dropped.first.flatMap(TaskCategory.init(rawValue:)) else { return false }
+        .onDrop(of: [.text], isTargeted: Binding(
+            get: { dropTarget == category },
+            set: { over in
+                let isCategoryDrag = if case .category = state.dragging { true } else { false }
+                if over && isCategoryDrag { dropTarget = category } else if dropTarget == category { dropTarget = nil }
+            }
+        )) { _ in
+            guard case .category(let moving) = state.dragging else { return false }
+            state.dragging = nil
             state.moveCategory(moving, onto: category)
             return true
-        } isTargeted: { over in
-            if over { dropTarget = category } else if dropTarget == category { dropTarget = nil }
         }
         .contextMenu {
             Button("Move to top") { state.moveCategoryToTop(category) }

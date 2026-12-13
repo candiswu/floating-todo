@@ -74,3 +74,14 @@ struct WindowDragArea: NSViewRepresentable {
         }
     }
 }
+
+extension View {
+    /// Light grey band behind a row or header while something can be dropped on it.
+    func dropHighlight(_ isOn: Bool) -> some View {
+        background(
+            RoundedRectangle(cornerRadius: 5)
+                .fill(isOn ? Color.black.opacity(0.06) : .clear)
+                .padding(.horizontal, -6)
+        )
+    }
+}

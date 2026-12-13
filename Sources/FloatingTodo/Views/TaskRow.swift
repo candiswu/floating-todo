@@ -1,37 +1,53 @@
 import SwiftUI
+import UniformTypeIdentifiers
 import FloatingTodoCore
 
-/// One task line: checkbox + title. Double-click to rename, right-click for everything else.
+/// One task line: checkbox + title.
+/// Double-click to rename, drag onto another task in the same category to reorder,
+/// right-click for everything else.
 struct TaskRow: View {
     let task: TaskItem
     @ObservedObject var store: TaskStore
+    let state: WidgetState
 
     @State private var editing = false
     @State private var text = ""
+    @State private var isDropTarget = false
     @FocusState private var focused: Bool
 
     private var done: Bool { task.status == .completed }
     private var dimmed: Bool { task.status == .completed || task.status == .cancelled }
-
-    @State private var isDropTarget = false
 
     var body: some View {
         if editing {
             row // not draggable while editing, so you can drag-select text to copy
         } else {
             row
-                .draggable(task.id.uuidString) {
+                .onDrag {
+                    state.dragging = .task(task.id)
+                    return NSItemProvider(object: task.title as NSString) // what other apps receive
+                } preview: {
                     Text(task.title).font(Theme.font(12.5)).padding(6)
                 }
-                .dropDestination(for: String.self) { dropped, _ in
-                    guard let id = dropped.first.flatMap(UUID.init(uuidString:)) else { return false }
-                    store.moveTask(id, onto: task.id) // ignored if it's from another category
+                .onDrop(of: [.text], isTargeted: Binding(
+                    get: { isDropTarget },
+                    set: { isDropTarget = $0 && canAcceptDrop }
+                )) { _ in
+                    guard canAcceptDrop, case .task(let id) = state.dragging else { return false }
+                    state.dragging = nil
+                    store.moveTask(id, onto: task.id)
                     return true
-                } isTargeted: { isDropTarget = $0 }
+                }
         }
     }
 
-    /// Drag a task onto another in the same category to take its place.
+    /// Only tasks from the same tab and category can be dropped here.
+    private var canAcceptDrop: Bool {
+        guard case .task(let id) = state.dragging, id != task.id,
+              let dragged = store.tasks.first(where: { $0.id == id }) else { return false }
+        return dragged.category == task.category && dragged.status == task.status
+    }
+
     private var row: some View {
         HStack(spacing: 10) {
             if task.status == .cancelled {
@@ -64,11 +80,7 @@ struct TaskRow: View {
             }
         }
         .padding(.vertical, 5)
-        .background(
-            RoundedRectangle(cornerRadius: 5)
-                .fill(isDropTarget ? Color.black.opacity(0.06) : .clear)
-                .padding(.horizontal, -6)
-        )
+        .dropHighlight(isDropTarget)
         .contextMenu { menu }
     }
 
@@ -80,8 +92,10 @@ struct TaskRow: View {
             }
         }
         Menu("Category") {
-            ForEach(TaskCategory.allCases, id: \.self) { cat in
-                Button(cat == task.category ? "✓ \(cat.label)" : cat.label) { store.setCategory(task.id, cat) }
+            ForEach(TaskCategory.allCases, id: \.self) { category in
+                Button(category == task.category ? "✓ \(category.label)" : category.label) {
+                    store.setCategory(task.id, category)
+                }
             }
         }
         Divider()
@@ -103,6 +117,7 @@ struct TaskRow: View {
 
 struct Checkbox: View {
     let checked: Bool
+
     var body: some View {
         ZStack {
             RoundedRectangle(cornerRadius: 3.5)

@@ -20,19 +20,17 @@ public enum TaskQueries {
                 .filter { $0.status == .cancelled }
                 .sorted { ($0.cancelledAt ?? .distantPast) > ($1.cancelledAt ?? .distantPast) }
         case .todo, .pending, .later:
-            // Not tied to a date: an unfinished task simply stays here until changed,
-            // which is how "carry over to the next day" works without duplicates.
-            // Your drag-and-drop order (new tasks go to the bottom).
+            // Not tied to a date, so unfinished tasks carry over by simply staying here.
+            // Shown in your drag-and-drop order; new tasks go to the bottom.
             return tasks.filter { $0.status == tab }.sorted { $0.sortKey < $1.sortKey }
         }
     }
 
     /// Groups tasks by category in your priority order, skipping empty ones.
-    public static func grouped(_ tasks: [TaskItem], order: [TaskCategory] = TaskCategory.allCases)
-        -> [(category: TaskCategory, tasks: [TaskItem])] {
-        completeOrder(order).compactMap { cat in
-            let items = tasks.filter { $0.category == cat }
-            return items.isEmpty ? nil : (cat, items)
+    public static func grouped(_ tasks: [TaskItem], order: [TaskCategory] = TaskCategory.allCases) -> [TaskGroup] {
+        completeOrder(order).compactMap { category in
+            let items = tasks.filter { $0.category == category }
+            return items.isEmpty ? nil : TaskGroup(category: category, tasks: items)
         }
     }
 
@@ -52,4 +50,11 @@ public enum TaskQueries {
         let known = order.filter { seen.insert($0).inserted }
         return known + TaskCategory.allCases.filter { !seen.contains($0) }
     }
+}
+
+/// One category section of a tab.
+public struct TaskGroup: Identifiable, Sendable {
+    public let category: TaskCategory
+    public let tasks: [TaskItem]
+    public var id: TaskCategory { category }
 }
